@@ -61,6 +61,19 @@ theme:
 
 plugins:
   - search
+  - llmstxt:
+      full_output: llms-full.txt
+      markdown_description: |
+        A personal, central auth service that silently authenticates the owner's pre-authorized devices via mutual TLS (mTLS) and issues short-lived RS256 JWTs that other projects' APIs verify locally via a public JWKS endpoint.
+      sections:
+        Docs:
+          - index.md: Overview
+          - what-is-obsidian.md: What Obsidian is and why it exists
+          - how-it-works.md: The mTLS handshake and token flow
+        Examples:
+          - examples/index.md: How to call Obsidian and verify tokens
+          - examples/python.md: Python examples
+          - examples/javascript.md: JavaScript examples
 
 markdown_extensions:
   - attr_list
