@@ -211,7 +211,7 @@ data "archive_file" "server_src" {
 }
 
 resource "aws_lambda_function" "auth" {
-  function_name    = "${local.scoped_prefix}-auth"
+  function_name    = "${local.scoped_prefix}-server"
   role             = aws_iam_role.lambda.arn
   runtime          = "python3.12"
   handler          = "main.handler"

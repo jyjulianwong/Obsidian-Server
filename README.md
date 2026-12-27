@@ -314,11 +314,11 @@ uv run --project server pre-commit install
 
 ```bash
 # Tail Lambda logs
-aws logs tail /aws/lambda/jyjulianwong-obsidian-auth --follow --region eu-west-2
+aws logs tail /aws/lambda/jyjulianwong-obsidian-server --follow --region eu-west-2
 
 # Check Lambda function status
 aws lambda get-function \
-  --function-name jyjulianwong-obsidian-auth \
+  --function-name jyjulianwong-obsidian-server \
   --region eu-west-2 \
   --query "Configuration.{State:State,LastUpdateStatus:LastUpdateStatus}"
 
