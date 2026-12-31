@@ -190,6 +190,8 @@ data "aws_iam_policy_document" "github_actions" {
       "kms:Describe*",
       "kms:List*",
       "logs:*",
+      "sns:*",        # monitoring.tf alerts topic + subscription
+      "cloudwatch:*", # monitoring.tf metric alarms
     ]
     resources = ["*"]
     condition {
