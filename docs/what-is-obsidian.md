@@ -41,6 +41,7 @@ enough that leaking one barely matters.
 | **Device certificate** | A key pair + certificate issued to one specific device, signed by Obsidian's own private CA. Installing it in the OS/browser keychain is a one-time setup step per device. |
 | **JWT** (JSON Web Token) | A short, signed, string like `eyJhbGc...`. Obsidian signs one after a successful mTLS handshake, containing the device's identity and an expiry (`exp`) — typically one hour out. |
 | **JWKS** (JSON Web Key Set) | The *public* half of the key Obsidian signs JWTs with, published at a well-known URL. Any of your other services can fetch it once, cache it, and verify tokens locally — no call back to Obsidian per request. |
+| **Audience (`aud`)** | The one resource server a token was minted for. Each service checks that `aud` equals its own identifier, so a token sent to one service can't be replayed against another that also trusts Obsidian. |
 | **Issuer (`iss`)** | The identity Obsidian stamps into every token it issues. Your resource servers check this claim so they don't accept a token signed by *something else* that happens to reuse the same verification code. |
 
 ## Who should — and shouldn't — use this

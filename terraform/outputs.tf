@@ -57,3 +57,8 @@ output "openid_configuration_url" {
   description = "OAuth/OIDC discovery document — lives under issuer_url like /auth/token, so fetching it requires a device client certificate. jwks_uri inside it points at jwks_url, not a path under the issuer."
   value       = "${local.issuer}/.well-known/openid-configuration"
 }
+
+output "alerts_topic_arn" {
+  description = "SNS topic that receives CloudWatch alarm notifications"
+  value       = aws_sns_topic.alerts.arn
+}

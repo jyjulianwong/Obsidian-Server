@@ -28,9 +28,35 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+  test:
+    name: Lint and test server
+    needs: security-scan
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install uv
+        run: pip install uv
+
+      - name: Lint
+        run: |
+          uv run --group dev ruff check .
+          uv run --group dev ruff format --check .
+
+      - name: Test
+        run: uv run --group dev pytest
+
   changes:
     name: Detect relevant changes
-    needs: security-scan
+    needs: test
     runs-on: ubuntu-latest
     if: github.event_name == 'push'
     outputs:
@@ -49,7 +75,7 @@ jobs:
 
   terraform-plan:
     name: Terraform Plan
-    needs: security-scan
+    needs: test
     runs-on: ubuntu-latest
     if: github.event_name == 'pull_request'
     permissions:
@@ -93,6 +119,7 @@ jobs:
             -var="domain_name=${{ secrets.OBSIDIAN_DOMAIN_NAME }}" \
             -var="jwks_domain_name=${{ secrets.OBSIDIAN_JWKS_DOMAIN_NAME }}" \
             -var="allowed_origins=${{ secrets.OBSIDIAN_ALLOWED_ORIGINS }}" \
+            -var="alarm_email=${{ secrets.OBSIDIAN_ALARM_EMAIL }}" \
             -no-color \
             -out=tfplan
 
@@ -190,6 +217,7 @@ jobs:
             -var="domain_name=${{ secrets.OBSIDIAN_DOMAIN_NAME }}" \
             -var="jwks_domain_name=${{ secrets.OBSIDIAN_JWKS_DOMAIN_NAME }}" \
             -var="allowed_origins=${{ secrets.OBSIDIAN_ALLOWED_ORIGINS }}" \
+            -var="alarm_email=${{ secrets.OBSIDIAN_ALARM_EMAIL }}" \
             -auto-approve \
             -no-color
 

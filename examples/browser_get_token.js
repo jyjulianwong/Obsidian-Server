@@ -14,11 +14,13 @@
  */
 
 const OBSIDIAN_ISSUER = "https://auth.jyjwong.com"; // set to your Obsidian deployment
+const OBSIDIAN_AUDIENCE = "my-service"; // the API this token is for — must match that API's own audience and be in Obsidian's allowed_audiences
 
 async function getAccessToken() {
-  const response = await fetch(`${OBSIDIAN_ISSUER}/auth/token`, {
-    method: "POST",
-  });
+  // audience goes in the query string, not a JSON body, so this stays a
+  // "simple" CORS request with no preflight (a preflight carries no client cert).
+  const url = `${OBSIDIAN_ISSUER}/auth/token?audience=${encodeURIComponent(OBSIDIAN_AUDIENCE)}`;
+  const response = await fetch(url, { method: "POST" });
   if (!response.ok) {
     throw new Error(`Obsidian token request failed: ${response.status}`);
   }

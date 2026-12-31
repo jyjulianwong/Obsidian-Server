@@ -17,6 +17,7 @@ from fastapi import Header, HTTPException
 from jwt import PyJWKClient
 
 OBSIDIAN_ISSUER = "https://auth.jyjwong.com"  # set to your Obsidian deployment — checked against the JWT's `iss` claim
+OBSIDIAN_AUDIENCE = "my-service"  # this service's own identifier — must be listed in Obsidian's `allowed_audiences` and requested by clients via /auth/token?audience=. Rejects tokens minted for any other service.
 OBSIDIAN_JWKS_URL = "https://jwks.jyjwong.com/.well-known/jwks.json"  # set to your Obsidian deployment's public JWKS domain (terraform output jwks_url) — deliberately NOT under OBSIDIAN_ISSUER, which requires a client certificate
 
 # PyJWKClient caches keys in-memory and only re-fetches the JWKS when it sees
@@ -37,7 +38,8 @@ def require_device(authorization: str = Header(...)) -> str:
             signing_key.key,
             algorithms=["RS256"],
             issuer=OBSIDIAN_ISSUER,
-            options={"require": ["exp", "iat", "sub", "iss"]},
+            audience=OBSIDIAN_AUDIENCE,
+            options={"require": ["exp", "iat", "sub", "iss", "aud"]},
         )
     except jwt.PyJWTError as exc:
         raise HTTPException(status_code=401, detail=f"Invalid token: {exc}") from exc
