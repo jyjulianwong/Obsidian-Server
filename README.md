@@ -195,10 +195,10 @@ Optional, for a fully silent flow on a device you manage: some browsers support 
 DEVICE_ID="obsidian-my-laptop"
 curl --cert devices/$DEVICE_ID/$DEVICE_ID.crt \
      --key devices/$DEVICE_ID/$DEVICE_ID.key \
-     -X POST https://auth.jyjwong.com/auth/token
+     -X POST "https://auth.jyjwong.com/auth/token?audience=investment-news-analysis-ai"
 ```
 
-You should get back `{"access_token": "...", "token_type": "bearer", "expires_in": 3600}`.
+`audience` must be one of the `allowed_audiences` Terraform values; it becomes the token's `aud` claim. You should get back `{"access_token": "...", "token_type": "bearer", "expires_in": 3600}`.
 
 From here on, every push to `main` touching `server/`, `terraform/`, or `ca/ca.crt` runs `terraform apply` and redeploys the Lambda automatically.
 
@@ -210,7 +210,7 @@ Files in `examples/` are meant to be copied into your other projects, not run fr
 
 ### A backend API that should trust Obsidian tokens
 
-Copy `examples/fastapi_verify_token.py` into the project, set `OBSIDIAN_ISSUER` and `OBSIDIAN_JWKS_URL`, and use it as a FastAPI dependency:
+Copy `examples/fastapi_verify_token.py` into the project, set `OBSIDIAN_ISSUER`, `OBSIDIAN_JWKS_URL` and `OBSIDIAN_AUDIENCE`, and use it as a FastAPI dependency:
 
 ```python
 from fastapi_verify_token import require_device
@@ -223,6 +223,8 @@ def reports(device_id: str = Depends(require_device)):
 It verifies the JWT's RS256 signature against Obsidian's JWKS locally — no network round-trip to Obsidian per request. **Fetch the JWKS from `OBSIDIAN_JWKS_URL` (the `jwks.jyjwong.com` domain — `terraform output jwks_url`), not from a path under `OBSIDIAN_ISSUER`.** The issuer's domain (`auth.jyjwong.com`) requires a client certificate for every route, including `/.well-known/jwks.json` — a resource server with no device cert of its own will get a TLS-level connection reset trying to fetch JWKS from there. `OBSIDIAN_ISSUER` is still needed separately, to check the JWT's `iss` claim. (Not using FastAPI? The same split — JWKS from the public domain, `iss` checked against the mTLS domain — works with any language's standard JWT library.)
 
 Obsidian also publishes `/.well-known/openid-configuration` (`terraform output openid_configuration_url`) — but it lives under the issuer like `/auth/token` does, so fetching it also requires a device client certificate. That's the OIDC/RFC 8414 convention (the discovery document must live at a fixed path under the issuer, and its `issuer` field must match the URL used to fetch it), but it means the endpoint isn't useful for the plain resource-server case above: a service with no device cert still needs `OBSIDIAN_JWKS_URL` out of band rather than discovering it. Treat the discovery document as being for tooling that already holds a device certificate (or the OAuth/OIDC-metadata-aware libraries that expect it to exist at that path), not as a way to avoid distributing `jwks_url` separately.
+
+**Audiences.** Every token is minted for exactly one resource server (its `aud` claim), and every resource server must reject tokens whose `aud` isn't its own identifier — otherwise a token sent to service A could be replayed against service B, since both trust Obsidian's key. To onboard a new service: add its identifier to the `allowed_audiences` Terraform variable, set the same value as `OBSIDIAN_AUDIENCE` in its verifier, and have its clients call `/auth/token?audience=<identifier>`. `audience` is mandatory: a request without one, or with one not on the list, gets a 400.
 
 ### A UI that should get a token silently
 
@@ -261,6 +263,21 @@ This still talks to the real SSM parameter and DynamoDB table (needs your AWS cr
 ```bash
 curl -X POST http://localhost:8000/auth/token -H "X-Dev-Device-Id: my-laptop"
 ```
+
+---
+
+## Tests
+
+```bash
+cd server
+uv run --group dev pytest
+```
+
+The suite needs no AWS access (SSM and DynamoDB are stubbed) and runs in CI before every plan/deploy, along with `ruff`.
+
+## Throttling and alarms
+
+Both API Gateway stages are rate-limited (`auth_throttle_*` / `jwks_throttle_*` Terraform variables) and `terraform/monitoring.tf` defines CloudWatch alarms — Lambda errors and throttles, API 5xx, 4xx/429 spikes, and token requests from revoked or unknown devices — that publish to an SNS topic. Set the optional `OBSIDIAN_ALARM_EMAIL` Actions secret (or the `alarm_email` variable) to get them by email; AWS sends a confirmation link you must click.
 
 ---
 

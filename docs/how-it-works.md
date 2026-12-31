@@ -50,7 +50,7 @@ sequenceDiagram
 
     D->>API: GET /reports<br/>Authorization: Bearer <token>
     API->>API: Verify signature (local, using cached JWKS)
-    API->>API: Check iss, exp, required claims
+    API->>API: Check iss, aud (must be this API), exp, required claims
     alt valid
         API-->>D: 200 { ... }
     else invalid or expired
@@ -86,6 +86,17 @@ though its own `jwks_uri` field points at the certificate-free
 itself from discovery; it still needs `jwks_url` distributed out of band,
 exactly as described above. Treat this endpoint as being for tooling that
 already holds a device certificate, not as a replacement for that.
+
+## Audiences
+
+Every token carries an `aud` claim naming the single resource server it was
+issued for. The device asks for one with `POST /auth/token?audience=<id>`;
+Obsidian refuses identifiers that aren't on its `allowed_audiences` list.
+Each resource server verifies `aud` equals its own identifier, so a token
+captured by or sent to one service is useless against any other. The
+audience travels in the query string rather than a JSON body so browser
+callers stay simple CORS requests (a preflight carries no client
+certificate, which the mTLS domain would reject).
 
 ## Revocation
 

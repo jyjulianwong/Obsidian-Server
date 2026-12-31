@@ -35,7 +35,7 @@ def reports(device_id: str = Depends(require_device)):
 
 `require_device` returns the authenticated `device_id` (the JWT's `sub`
 claim) on success, or raises `HTTPException(401)` if the token is missing,
-expired, or fails signature/issuer verification.
+expired, or fails signature/issuer/audience verification.
 
 !!! warning "Fetch JWKS from the JWKS domain, not the issuer"
     `OBSIDIAN_JWKS_URL` must point at the separate, no-mTLS JWKS domain

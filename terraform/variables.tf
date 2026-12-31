@@ -44,3 +44,45 @@ variable "ca_cert_path" {
   type        = string
   default     = "../ca/ca.crt"
 }
+
+variable "allowed_audiences" {
+  description = "Identifiers of the resource servers Obsidian may issue tokens for. Each becomes a possible `aud` claim; a resource server must reject any token whose `aud` is not its own identifier, so a token minted for one service can't be replayed against another."
+  type        = list(string)
+  default     = ["investment-news-analysis-ai"]
+}
+
+variable "auth_throttle_rate_limit" {
+  description = "Steady-state requests per second allowed on the mTLS auth API (/auth/token) before API Gateway returns 429"
+  type        = number
+  default     = 5
+}
+
+variable "auth_throttle_burst_limit" {
+  description = "Burst capacity on the mTLS auth API"
+  type        = number
+  default     = 10
+}
+
+variable "jwks_throttle_rate_limit" {
+  description = "Steady-state requests per second allowed on the public JWKS API before API Gateway returns 429"
+  type        = number
+  default     = 20
+}
+
+variable "jwks_throttle_burst_limit" {
+  description = "Burst capacity on the public JWKS API"
+  type        = number
+  default     = 40
+}
+
+variable "alarm_email" {
+  description = "Email address subscribed to the SNS topic that receives CloudWatch alarm notifications. Leave empty to create the topic and alarms without an email subscription."
+  type        = string
+  default     = ""
+}
+
+variable "denied_request_alarm_threshold" {
+  description = "Number of 4xx responses (or revoked-device token attempts) within 5 minutes that triggers an alarm — a spike suggests probing or a leaked certificate"
+  type        = number
+  default     = 10
+}

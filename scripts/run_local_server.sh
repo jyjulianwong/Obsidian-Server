@@ -14,4 +14,5 @@ OBSIDIAN_JWKS_URI="http://localhost:8000/.well-known/jwks.json" \
 OBSIDIAN_SIGNING_KEY_SSM_PARAM="${OBSIDIAN_SIGNING_KEY_SSM_PARAM:?set to terraform output jwt signing key param name, e.g. /jyjulianwong-obsidian/jwt_signing_key}" \
 OBSIDIAN_DEVICES_TABLE_NAME="${OBSIDIAN_DEVICES_TABLE_NAME:?set to \$(terraform -chdir=../terraform output -raw devices_table_name)}" \
 OBSIDIAN_ALLOWED_ORIGINS="http://localhost:3000" \
+OBSIDIAN_ALLOWED_AUDIENCES="${OBSIDIAN_ALLOWED_AUDIENCES:-local-dev}" \
 uv run uvicorn main:app --reload --port 8000

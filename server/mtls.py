@@ -1,5 +1,6 @@
 import os
 import re
+
 from fastapi import Request
 
 _CN_PATTERN = re.compile(r"CN=([^,]+)")
@@ -32,11 +33,7 @@ def get_verified_device_id(request: Request) -> str | None:
     if not event:
         return None
 
-    client_cert = (
-        event.get("requestContext", {})
-        .get("authentication", {})
-        .get("clientCert")
-    )
+    client_cert = event.get("requestContext", {}).get("authentication", {}).get("clientCert")
     if not client_cert:
         return None
 

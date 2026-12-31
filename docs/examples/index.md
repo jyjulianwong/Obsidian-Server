@@ -53,7 +53,13 @@ know two values from it:
 | **Issuer URL** | The `iss` claim to check tokens against, and where devices request tokens from | `https://auth.jyjwong.com` |
 | **JWKS URL** | Where to fetch the public key(s) used to verify tokens | `https://jwks.jyjwong.com/.well-known/jwks.json` |
 
-These are deliberately **different domains** — the issuer requires a client
+You also pick an **audience** — a short identifier for each API (e.g.
+`my-service`). Obsidian only issues tokens for audiences on its
+`allowed_audiences` list, clients request one with
+`/auth/token?audience=my-service`, and the API rejects tokens whose `aud`
+isn't its own identifier.
+
+The issuer and JWKS URLs are deliberately **different domains** — the issuer requires a client
 certificate for every route, the JWKS endpoint doesn't. See
 [How it works](../how-it-works.md#2-verifying-a-token) for why.
 

@@ -207,7 +207,7 @@ data "archive_file" "server_src" {
   type        = "zip"
   source_dir  = "../server"
   output_path = "${path.module}/.placeholder-lambda.zip"
-  excludes    = ["pyproject.toml", "uv.lock", "build", "__pycache__"]
+  excludes    = ["pyproject.toml", "uv.lock", "build", "__pycache__", "tests", ".venv", ".pytest_cache", ".ruff_cache"]
 }
 
 resource "aws_lambda_function" "auth" {
@@ -228,6 +228,7 @@ resource "aws_lambda_function" "auth" {
       OBSIDIAN_DEVICES_TABLE_NAME    = aws_dynamodb_table.devices.name
       OBSIDIAN_ALLOWED_ORIGINS       = var.allowed_origins
       OBSIDIAN_TOKEN_TTL_SECONDS     = tostring(var.token_ttl_seconds)
+      OBSIDIAN_ALLOWED_AUDIENCES     = join(",", var.allowed_audiences)
     }
   }
 
@@ -269,6 +270,13 @@ resource "aws_apigatewayv2_stage" "default" {
   api_id      = aws_apigatewayv2_api.auth.id
   name        = "$default"
   auto_deploy = true
+
+  # Caps token issuance so a compromised device cert or a runaway client
+  # can't hammer DynamoDB/SSM or burn through Lambda concurrency.
+  default_route_settings {
+    throttling_rate_limit  = var.auth_throttle_rate_limit
+    throttling_burst_limit = var.auth_throttle_burst_limit
+  }
 }
 
 resource "aws_lambda_permission" "apigateway" {
@@ -335,6 +343,13 @@ resource "aws_apigatewayv2_stage" "jwks" {
   api_id      = aws_apigatewayv2_api.jwks.id
   name        = "$default"
   auto_deploy = true
+
+  # Unauthenticated and public, so it needs its own cap — resource servers
+  # cache the JWKS, so legitimate traffic is a trickle.
+  default_route_settings {
+    throttling_rate_limit  = var.jwks_throttle_rate_limit
+    throttling_burst_limit = var.jwks_throttle_burst_limit
+  }
 }
 
 resource "aws_lambda_permission" "jwks_apigateway" {
